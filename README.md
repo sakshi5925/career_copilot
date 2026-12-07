@@ -249,24 +249,7 @@ Main endpoint groups:
 - `/applications` — Candidate applications, assessments, interviews, recruiter applicant ranking
 - `/conversations` — Create/list/delete conversations, message history, RAG `/chat`
 
----
 
-## Testing
-
-### Backend
-From `backend/` with `.venv` activated:
-```bash
-python test_register_role.py
-python test_rag_sources.py
-```
-(Additional test scripts in `backend/` include `test_input_validation.py`, `test_job_soft_delete.py`, `test_resume_upload_security.py`, `test_password.py`, etc.)
-
-### Frontend
-From `frontend/`:
-```bash
-npm run lint
-npm run build
-```
 
 
 

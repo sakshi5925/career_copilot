@@ -268,36 +268,16 @@ npm run lint
 npm run build
 ```
 
----
 
-## Current Limitations
-- Some frontend pages (`SavedJobsPage.jsx`, `ApplicationsPage.jsx`) fetch job details per item rather than receiving embedded summaries in list endpoints.
-- Some backend list endpoints return unpaginated results.
-- Resume chunk embedding during `POST /resumes/upload` runs synchronously in the request handler.
 
----
-
-## Future Improvements
-- Add `skip`/`limit` pagination across all list endpoints and corresponding UI controls.
-- Offload resume chunk embedding during upload to background tasks.
-- Add SQLAlchemy eager loading (`selectinload`/`joinedload`) and database indexes on frequently filtered columns.
-- Add Redis caching/rate limiting if production traffic requires it.
-
----
 
 ## Contributing
 1. Fork the repository and create a feature branch.
 2. Keep changes scoped and follow the existing feature-based structure.
 3. Run `npm run lint` and `npm run build` (frontend) and relevant backend tests before opening a pull request.
 
----
-
-## License
-No license has been specified for this repository yet.
-
----
 
 ## Author
-- **Name**: `<Your Name>`
-- **GitHub**: `<https://github.com/your-username>`
-- **LinkedIn / Email**: `<your-link-or-email>`
+- **Name**: `sakshi`
+- **GitHub**: `https://github.com/sakshi5925`
+

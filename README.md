@@ -22,11 +22,7 @@ A full-stack AI-powered career and recruitment platform built with React, FastAP
 - [Installation and Setup](#installation-and-setup)
 - [Environment Variables](#environment-variables)
 - [API Documentation](#api-documentation)
-- [Testing](#testing)
-- [Current Limitations](#current-limitations)
-- [Future Improvements](#future-improvements)
 - [Contributing](#contributing)
-- [License](#license)
 - [Author](#author)
 
 ---

@@ -9,6 +9,16 @@ SECRET_KEY =os.getenv("JWT_SECRET_KEY")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
+if not SECRET_KEY:
+    raise RuntimeError(
+        "JWT_SECRET_KEY is required. Set a random secret of at least 32 bytes."
+    )
+
+if len(SECRET_KEY.encode("utf-8")) < 32 or len(set(SECRET_KEY)) < 8:
+    raise RuntimeError(
+        "JWT_SECRET_KEY must be at least 32 bytes and sufficiently varied."
+    )
+
 pwd_context = CryptContext(
     schemes=["bcrypt"],
     deprecated="auto"
@@ -47,4 +57,4 @@ def decode_access_token(token: str):
         return payload
 
     except JWTError:
-        raise ValueError("Invalid or expired token")
+        return None

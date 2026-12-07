@@ -1,3 +1,4 @@
+import logging
 import re
 
 from app.resume.chunk_model import ResumeChunk
@@ -6,6 +7,8 @@ from app.resume.version_repository import ResumeVersionRepository
 from app.embeddings.service import EmbeddingService
 from app.ai.service import AIService
 
+
+logger = logging.getLogger(__name__)
 
 
 class ResumeChunkService:
@@ -300,33 +303,66 @@ class ResumeChunkService:
         )
 
         if not chunks:
+            logger.info(
+                "Resume question context unavailable user_id=%s "
+                "resume_version_id=%s chunk_count=0",
+                user_id,
+                resume_version_id
+            )
             return {
-                "answer": "I couldn't find relevant information in the resume. Please try rephrasing your question."
-               
+                "answer": "I couldn't find relevant information in the resume. Please try rephrasing your question.",
+                "sources": [],
             }
 
-        print("Question:", question)
-        print("Retrieved chunks:", len(chunks))
-
-        for chunk in chunks:
-            print("Chunk:", chunk.chunk_index)
-            print("Content:", chunk.content)
-            print("Metadata:", chunk.chunk_metadata)
+        logger.info(
+            "Resume question context retrieved user_id=%s "
+            "resume_version_id=%s chunk_count=%s",
+            user_id,
+            resume_version_id,
+            len(chunks)
+        )
 
         context = "\n\n".join(
             chunk.content
             for chunk in chunks
         )
 
-        answer = self.ai_service.generate_resume_answer(
-            question=question,
-            context=context,
-            conversation_history=conversation_history
+        try:
+            answer = self.ai_service.generate_resume_answer(
+                question=question,
+                context=context,
+                conversation_history=conversation_history
+            )
+        except Exception as error:
+            logger.warning(
+                "Resume answer generation failed user_id=%s "
+                "resume_version_id=%s error_type=%s",
+                user_id,
+                resume_version_id,
+                type(error).__name__
+            )
+            raise
+
+        logger.info(
+            "Resume answer generated user_id=%s resume_version_id=%s",
+            user_id,
+            resume_version_id
         )
 
+        sources = [
+            {
+                "id": chunk.id,
+                "resume_version_id": chunk.resume_version_id,
+                "chunk_index": chunk.chunk_index,
+                "content": chunk.content,
+                "chunk_metadata": chunk.chunk_metadata,
+            }
+            for chunk in chunks
+        ]
+
         return {
-            "answer": answer
-            
+            "answer": answer,
+            "sources": sources,
         }
     
 
@@ -354,13 +390,12 @@ class ResumeChunkService:
             limit=limit
         )
 
-        print("Query:", query)
-        print("Resume version:", resume_version_id)
-        print("Retrieved chunks:", len(chunks))
-
-        for chunk in chunks:
-            print("Chunk:", chunk.chunk_index)
-            print("Content:", chunk.content[:300])
-            print("---")
+        logger.info(
+            "Resume chunks searched user_id=%s resume_version_id=%s "
+            "chunk_count=%s",
+            user_id,
+            resume_version_id,
+            len(chunks)
+        )
 
         return chunks

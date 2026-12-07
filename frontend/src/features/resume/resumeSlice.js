@@ -3,11 +3,11 @@ import { resumeService } from "./resumeService";
 
 
 function getErrorMessage(error, fallback) {
-  return (
-    error.response?.data?.detail ||
-    error.message ||
-    fallback
-  );
+    return (
+        error.response?.data?.detail ||
+        error.message ||
+        fallback
+    );
 }
 
 export const uploadResume = createAsyncThunk(
@@ -25,15 +25,29 @@ export const uploadResume = createAsyncThunk(
 
 );
 
-export const analyzeResume =createAsyncThunk(
+export const analyzeResume = createAsyncThunk(
     "resume/analyze",
-    async (resumeId,{rejectWithValue})=>{
-        try{
-            return await  resumeService.analyzeResume(resumeId);
+    async (resumeId, { rejectWithValue }) => {
+        try {
+            return await resumeService.analyzeResume(resumeId);
         }
-        catch (error){
+        catch (error) {
             return rejectWithValue(
                 getErrorMessage(error, "Resume analysis failed")
+            );
+        }
+    }
+);
+
+export const deleteResume = createAsyncThunk(
+    "resume/delete",
+    async (resumeId, { rejectWithValue }) => {
+        try {
+            await resumeService.deleteResume(resumeId);
+            return resumeId;
+        } catch (error) {
+            return rejectWithValue(
+                getErrorMessage(error, "Failed to delete resume")
             );
         }
     }
@@ -56,6 +70,19 @@ const resumeSlice = createSlice({
         clearResumeError(state) {
             state.error = null;
         },
+        setCurrentResume(state, action) {
+            state.currentResume = action.payload;
+            state.analysis = null;
+        },
+        setCurrentResumeIfUnset(state, action) {
+            if (!state.currentResume) {
+                state.currentResume = action.payload;
+                state.analysis = null;
+            }
+        },
+        clearResumeAnalysis(state) {
+            state.analysis = null;
+        },
         clearResumeState(state) {
             state.currentResume = null;
             state.analysis = null;
@@ -73,6 +100,7 @@ const resumeSlice = createSlice({
             .addCase(uploadResume.fulfilled, (state, action) => {
                 state.loading = false;
                 state.currentResume = action.payload;
+                state.analysis = null;
             })
 
             .addCase(uploadResume.rejected, (state, action) => {
@@ -89,9 +117,44 @@ const resumeSlice = createSlice({
                 state.analyzing = false;
                 state.analysis = action.payload;
             })
+            .addCase("auth/logout", (state) => {
+                state.currentResume = null;
+                state.analysis = null;
+                state.loading = false;
+                state.analyzing = false;
+                state.error = null;
+            })
+            .addCase("auth/login/fulfilled", (state) => {
+                state.currentResume = null;
+                state.analysis = null;
+                state.loading = false;
+                state.analyzing = false;
+                state.error = null;
+            })
+            .addCase("auth/fetchCurrentUser/rejected", (state) => {
+                state.currentResume = null;
+                state.analysis = null;
+                state.loading = false;
+                state.analyzing = false;
+                state.error = null;
+            })
 
             .addCase(analyzeResume.rejected, (state, action) => {
                 state.analyzing = false;
+                state.error = action.payload;
+            })
+            .addCase(deleteResume.fulfilled, (state, action) => {
+                const deletedResumeId = action.payload;
+
+                if (state.currentResume?.id === deletedResumeId) {
+                    state.currentResume = null;
+                    state.analysis = null;
+                }
+
+                state.error = null;
+            })
+
+            .addCase(deleteResume.rejected, (state, action) => {
                 state.error = action.payload;
             });
 
@@ -100,6 +163,12 @@ const resumeSlice = createSlice({
 });
 
 
-export const { clearResumeError, clearResumeState } = resumeSlice.actions;
+export const {
+    clearResumeError,
+    clearResumeAnalysis,
+    setCurrentResume,
+    setCurrentResumeIfUnset,
+    clearResumeState,
+} = resumeSlice.actions;
 
 export default resumeSlice.reducer;

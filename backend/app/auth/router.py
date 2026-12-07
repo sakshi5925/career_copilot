@@ -6,8 +6,9 @@ from app.auth.schemas import (
     TokenResponse
 )
 from app.auth.service import AuthService
-from app.auth.dependencies import get_auth_service
+from app.auth.dependencies import (get_auth_service, get_current_user)
 from fastapi.security import OAuth2PasswordRequestForm
+from app.auth.schemas import CurrentUserResponse
 
 router = APIRouter(
     prefix="/auth",
@@ -20,7 +21,8 @@ def register(request:RegisterRequest,service: AuthService = Depends(get_auth_ser
         return service.register(
             name=request.name,
             email=request.email,
-            password=request.password
+            password=request.password,
+            role=request.role
         )
         
     except ValueError as e:
@@ -43,3 +45,10 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(),service:AuthService=D
                 status_code=401,
                 detail=str(e)
             )    
+
+
+@router.get("/me", response_model=CurrentUserResponse)
+def get_me(
+    current_user: User = Depends(get_current_user)
+):
+    return current_user

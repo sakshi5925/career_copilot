@@ -72,7 +72,11 @@ export const resumeService = {
         const response = await apiClient.get("/resumes/");
         return response.data;
     },
-    
+    async deleteResume(resumeId) {
+        const response = await apiClient.delete(`/resumes/${resumeId}`);
+        return response.data;
+    },
+
 
 
 

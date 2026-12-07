@@ -21,11 +21,18 @@ class  ConversationRepository:
         )
 
 
-    def get_all_by_user_id(self,user_id:int):
+    def get_all_by_user_id(
+        self,
+        user_id: int,
+        skip: int = 0,
+        limit: int = 50
+    ):
         return (
             self.db.query(Conversation)
             .filter(Conversation.user_id == user_id)
             .order_by(Conversation.updated_at.desc())
+            .offset(skip)
+            .limit(limit)
             .all()
         )
     

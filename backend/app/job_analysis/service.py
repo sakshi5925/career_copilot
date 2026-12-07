@@ -1,11 +1,12 @@
+
 from app.ai.service import AIService
 from app.job.repository import JobRepository
 from app.job_analysis.model import JobAnalysis
 from app.job_analysis.repository import JobAnalysisRepository
 
 
-
 class JobAnalysisService:
+
     def __init__(
         self,
         job_repository: JobRepository,
@@ -15,16 +16,20 @@ class JobAnalysisService:
         self.job_repository = job_repository
         self.analysis_repository = analysis_repository
         self.ai_service = ai_service
-   
-    
+
     def analyze_job(self, job_id: int, user_id: int):
-        job = self.job_repository.get_by_id_for_user(
-            job_id=job_id,
-            user_id=user_id
-        )
+        job = self.job_repository.get_published_job_by_id(job_id)
 
         if job is None:
-            raise ValueError("Job not found")
+            raise ValueError("Published job not found")
+
+        existing_analysis = (
+            self.analysis_repository.get_latest_by_job_id(job_id)
+        )
+
+        if existing_analysis is not None:
+            return existing_analysis
+
 
         analysis = self.ai_service.analyze_job(
             job_description=job.description
@@ -42,38 +47,18 @@ class JobAnalysisService:
 
         return self.analysis_repository.create(db_analysis)
 
-    def get_latest_analysis(
-        self,
-        job_id: int,
-        user_id: int
-    ):
-        job = self.job_repository.get_by_id_for_user(
-            job_id=job_id,
-            user_id=user_id
-        )
+    def get_latest_analysis(self, job_id: int, user_id: int):
+        job = self.job_repository.get_published_job_by_id(job_id)
 
         if job is None:
-            raise ValueError("Job not found")
+            raise ValueError("Published job not found")
 
-        return self.analysis_repository.get_latest_by_job_id(
-            job_id
-        )
+        return self.analysis_repository.get_latest_by_job_id(job_id)
 
-    def get_all_analyses(
-        self,
-        job_id: int,
-        user_id: int
-    ):
-        job = self.job_repository.get_by_id_for_user(
-            job_id=job_id,
-            user_id=user_id
-        )
+    def get_all_analyses(self, job_id: int, user_id: int):
+        job = self.job_repository.get_published_job_by_id(job_id)
 
         if job is None:
-            raise ValueError("Job not found")
+            raise ValueError("Published job not found")
 
-        return self.analysis_repository.get_all_by_job_id(
-            job_id
-        )
-
-
+        return self.analysis_repository.get_all_by_job_id(job_id)

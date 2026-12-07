@@ -1,5 +1,5 @@
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.db.dependencies import get_db
@@ -48,10 +48,16 @@ def create_conversation(
 
 @router.get("/", response_model=list[ConversationResponse])
 def get_conversations(
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=50, ge=1, le=100),
     current_user: User = Depends(get_current_user),
     service: ConversationService = Depends(get_conversation_service)
 ):
-    return service.get_user_conversations(current_user.id)
+    return service.get_user_conversations(
+        current_user.id,
+        skip=skip,
+        limit=limit
+    )
 
 
 @router.get(

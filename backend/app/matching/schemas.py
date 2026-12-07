@@ -1,5 +1,4 @@
-from datetime import datetime
-
+from datetime import date, datetime
 from pydantic import BaseModel, Field
 
 
@@ -39,3 +38,41 @@ class ResumeMatchRankingResponse(BaseModel):
     total_versions_compared: int
     best_match: JobMatchResponse
     all_matches: list[JobMatchResponse]
+
+
+class MatchingHistoryResponse(BaseModel):
+    total_matches: int
+    matches: list[JobMatchResponse]
+
+class JobMatchesResponse(BaseModel):
+    job_id: int
+    total_matches: int
+    matches: list[JobMatchResponse]
+
+class JobRecommendationResponse(BaseModel):
+    job_id: int
+    title: str
+    company: str
+    location: str | None
+    description: str
+    employment_type: str | None
+    work_mode: str | None
+    experience_level: str | None
+    application_deadline: date | None
+
+    match_id: int
+    resume_version_id: int
+    match_score: int
+
+    matched_skills: list[str]
+    missing_skills: list[str]
+    strengths: list[str]
+    weaknesses: list[str]
+    recommendation: str
+
+    matched_at: datetime
+
+
+class JobRecommendationsResponse(BaseModel):
+    total_recommendations: int
+    recommendations: list[JobRecommendationResponse]

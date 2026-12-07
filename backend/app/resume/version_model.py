@@ -33,3 +33,10 @@ class ResumeVersion(Base):
         "Resume",
         back_populates="versions"
     )
+
+    analyses = relationship(
+        "ResumeAnalysis",
+        back_populates="resume_version",
+        cascade="all, delete-orphan",
+        passive_deletes=True
+    )

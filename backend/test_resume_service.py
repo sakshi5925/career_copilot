@@ -8,35 +8,29 @@ from app.resume_analysis.repository import ResumeAnalysisRepository
 from app.resume.service import ResumeService
 
 
-db = SessionLocal()
+db = None
 
-resume_repository = ResumeRepository(db)
+try:
+    db = SessionLocal()
+    resume_repository = ResumeRepository(db)
+    ai_service = AIService()
+    analysis_repository = ResumeAnalysisRepository(db)
 
-ai_service = AIService()
+    resume_service = ResumeService(
+        repository=resume_repository,
+        ai_service=ai_service,
+        analysis_repository=analysis_repository
+    )
 
-analysis_repository = ResumeAnalysisRepository(db)
-
-
-resume_service = ResumeService(
-    repository=resume_repository,
-    ai_service=ai_service,
-    analysis_repository=analysis_repository
-)
-
-
-result = resume_service.analyze_resume(1)
-
-
-print("Analysis saved successfully!")
-
-print("ID:", result.id)
-print("Resume ID:", result.resume_id)
-print("Score:", result.score)
-
-print("Strengths:", result.strengths)
-print("Weaknesses:", result.weaknesses)
-print("Missing Skills:", result.missing_skills)
-print("Recommendations:", result.recommendations)
-
-
-db.close()
+    result = resume_service.analyze_resume(1)
+    print(
+        "Analysis saved successfully "
+        f"(analysis_id={result.id}, resume_id={result.resume_id})."
+    )
+except Exception as error:
+    raise SystemExit(
+        f"Resume analysis script failed (error_type={type(error).__name__})."
+    ) from None
+finally:
+    if db is not None:
+        db.close()

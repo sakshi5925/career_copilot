@@ -5,6 +5,7 @@ from pydantic import BaseModel
 class ResumeAnalysisResponse(BaseModel):
     id: int
     resume_id: int
+    resume_version_id: int | None = None
     score: int
 
     strengths: list[str]

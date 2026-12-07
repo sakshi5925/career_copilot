@@ -1,13 +1,14 @@
 import { useAppDispatch, useAppSelector } from "@/app/hooks";
-import { registerUser,loginUser,logout,clearAuthError } from "./authSlice";
-import { selectCurrentUser, selectAuthToken,selectAuthLoading,selectAuthError } from "./authSelectors";
+import { registerUser, loginUser, logout, clearAuthError, fetchCurrentUser } from "./authSlice";
+import { selectCurrentUser, selectAuthToken, selectAuthLoading, selectAuthError, selectAuthInitialized } from "./authSelectors";
 
-export function  useAuth(){
-    const dispatch= useAppDispatch();
-    const user=useAppSelector(selectCurrentUser);
-    const token=useAppSelector(selectAuthToken);
-    const loading =useAppSelector(selectAuthLoading);
-    const error= useAppSelector(selectAuthError);
+export function useAuth() {
+    const dispatch = useAppDispatch();
+    const user = useAppSelector(selectCurrentUser);
+    const token = useAppSelector(selectAuthToken);
+    const loading = useAppSelector(selectAuthLoading);
+    const error = useAppSelector(selectAuthError);
+    const authInitialized = useAppSelector(selectAuthInitialized);
 
 
     return {
@@ -15,11 +16,12 @@ export function  useAuth(){
         token,
         loading,
         error,
-        register : (userData) => dispatch(registerUser(userData)).unwrap(),
-        login : (credential)=> dispatch(loginUser(credential)).unwrap(),
-        logout :()=> dispatch(logout()),
-        clearError: ()=> dispatch(clearAuthError()),
-
+        authInitialized,
+        register: (userData) => dispatch(registerUser(userData)).unwrap(),
+        login: (credential) => dispatch(loginUser(credential)).unwrap(),
+        logout: () => dispatch(logout()),
+        fetchCurrentUser: () => dispatch(fetchCurrentUser()).unwrap(),
+        clearError: () => dispatch(clearAuthError()),
     };
 
 }

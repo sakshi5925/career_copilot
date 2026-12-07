@@ -1,5 +1,6 @@
 import os
 import json
+import logging
 from pydantic import ValidationError
 from app.ai.exceptions import AIServiceError
 from dotenv import load_dotenv
@@ -9,6 +10,9 @@ from app.ai.schemas import ResumeAnalysis
 from app.job_analysis.schemas import JobAnalysisResult
 from app.matching.schemas import JobMatchResult
 import re
+
+
+logger = logging.getLogger(__name__)
 
 
 load_dotenv()
@@ -80,6 +84,10 @@ class AIService:
             )
         
         except Exception as e:
+            logger.warning(
+                "AI resume analysis failed error_type=%s",
+                type(e).__name__
+            )
             raise AIServiceError(
                 "AI service is currently unavailable"
             ) from e
@@ -98,7 +106,7 @@ class AIService:
         except ValidationError:
             raise ValueError("AI returned invalid resume analysis")
        
-        
+        logger.info("AI resume analysis completed")
         return  analysis
 
 
@@ -152,13 +160,15 @@ class AIService:
             )
 
         except Exception as e:
+            logger.warning(
+                "AI job analysis failed error_type=%s",
+                type(e).__name__
+            )
             raise AIServiceError(
                 "AI service is currently unavailable"
             ) from e
 
         response_text = response.choices[0].message.content
-        print("AI RESPONSE:")
-        print(response_text)
 
         try:
             data = json.loads(response_text)
@@ -176,6 +186,7 @@ class AIService:
                 "AI returned invalid job analysis"
             ) from e
 
+        logger.info("AI job analysis completed")
         return analysis
 
 
@@ -239,14 +250,15 @@ class AIService:
                 ]
             )
         except Exception as e:
+            logger.warning(
+                "AI resume-job matching failed error_type=%s",
+                type(e).__name__
+            )
             raise AIServiceError(
                 "AI service is currently unavailable"
             ) from e
 
         response_text = response.choices[0].message.content
-
-        print("AI MATCH RESPONSE:")
-        print(response_text)
 
         try:
             data = json.loads(response_text)
@@ -260,6 +272,7 @@ class AIService:
                 "AI returned invalid job match"
             ) from e
 
+        logger.info("AI resume-job matching completed")
         return match
 
     
@@ -325,6 +338,10 @@ class AIService:
             )
 
         except Exception as e:
+            logger.warning(
+                "AI resume question answering failed error_type=%s",
+                type(e).__name__
+            )
             raise AIServiceError(
                 "AI service is currently unavailable"
             ) from e
@@ -332,6 +349,8 @@ class AIService:
         answer = response.choices[0].message.content
 
         if not answer:
+            logger.warning("AI resume question answering returned an empty response")
             raise AIServiceError("AI returned an empty response")
 
+        logger.info("AI resume question answering completed")
         return self.clean_resume_answer(answer)

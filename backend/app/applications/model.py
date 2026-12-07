@@ -16,6 +16,7 @@ from app.db.database import Base
 class ApplicationStatus(str, PyEnum):
     SAVED = "saved"
     APPLIED = "applied"
+    SHORTLISTED = "shortlisted"
     ASSESSMENT = "assessment"
     INTERVIEW = "interview"
     OFFER = "offer"

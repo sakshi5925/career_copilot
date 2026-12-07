@@ -16,11 +16,12 @@ import { useResume } from "../resumeHooks";
 import { showToast } from "@/utils/toast";
 
 export default function ResumeAnalysis({
+    selectedResume,
     selectedAnalysis,
+    onAnalysisStart,
 
 }) {
     const {
-        currentResume,
         analysis,
         analyzing,
         analyze,
@@ -29,7 +30,18 @@ export default function ResumeAnalysis({
     const [open, setOpen] = useState(false);
 
 
-    const displayedAnalysis = selectedAnalysis ?? analysis;
+    const currentAnalysisMatchesResume =
+        selectedResume?.id === analysis?.resume_id &&
+        selectedResume?.resume_version_id != null &&
+        selectedResume.resume_version_id === analysis?.resume_version_id;
+    const displayedAnalysis =
+        selectedAnalysis ?? (
+            currentAnalysisMatchesResume ? analysis : null
+        );
+    const versionLabel =
+        displayedAnalysis?.resume_version_id != null
+            ? `Version #${displayedAnalysis.resume_version_id}`
+            : "Version information unavailable";
 
     useEffect(() => {
         if (selectedAnalysis?.id) {
@@ -54,13 +66,14 @@ export default function ResumeAnalysis({
     }, [open]);
 
     async function handleAnalyze() {
-        if (!currentResume?.id) {
+        if (!selectedResume?.id) {
             showToast.error("Please upload a resume first.");
             return;
         }
 
         try {
-            await analyze(currentResume.id);
+            onAnalysisStart?.();
+            await analyze(selectedResume.id);
             showToast.success("Resume analysis completed!");
         } catch (error) {
             showToast.error(
@@ -89,7 +102,7 @@ export default function ResumeAnalysis({
                         </p>
                     </div>
 
-                    {currentResume && (
+                    {selectedResume && (
                         <Button
                             onClick={handleAnalyze}
                             disabled={analyzing}
@@ -129,6 +142,9 @@ export default function ResumeAnalysis({
                                         : score >= 60
                                             ? "Good start — a few improvements can help."
                                             : "Review the suggestions to strengthen your resume."}
+                                </p>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    {versionLabel}
                                 </p>
                             </div>
                         </div>
@@ -190,6 +206,9 @@ export default function ResumeAnalysis({
 
                                 <p className="mt-1 text-sm text-muted-foreground">
                                     Score, strengths, skill gaps, and actionable suggestions.
+                                </p>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    {versionLabel}
                                 </p>
                             </div>
 

@@ -1,7 +1,6 @@
 from sqlalchemy.orm import Session
-
+from sqlalchemy import func
 from app.resume.version_model import ResumeVersion
-
 from app.resume.models import Resume
 
 class ResumeVersionRepository:
@@ -56,5 +55,29 @@ class ResumeVersionRepository:
             .join(Resume, Resume.id == ResumeVersion.resume_id)
             .filter(Resume.user_id == user_id)
             .order_by(ResumeVersion.created_at.desc())
+            .all()
+        )
+
+    def get_latest_versions_by_user_id(
+        self,
+        user_id: int,
+        limit: int = 5
+    ):
+        latest_version_number = (
+            self.db.query(func.max(ResumeVersion.version_number))
+            .filter(ResumeVersion.resume_id == Resume.id)
+            .correlate(Resume)
+            .scalar_subquery()
+        )
+
+        return (
+            self.db.query(ResumeVersion)
+            .join(Resume, Resume.id == ResumeVersion.resume_id)
+            .filter(
+                Resume.user_id == user_id,
+                ResumeVersion.version_number == latest_version_number
+            )
+            .order_by(Resume.created_at.desc())
+            .limit(limit)
             .all()
         )

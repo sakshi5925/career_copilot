@@ -38,8 +38,17 @@ class ConversationService:
         )
         return self.conversation_repository.create(conversation)
 
-    def get_user_conversations(self, user_id: int):
-        return self.conversation_repository.get_all_by_user_id(user_id)
+    def get_user_conversations(
+        self,
+        user_id: int,
+        skip: int = 0,
+        limit: int = 50
+    ):
+        return self.conversation_repository.get_all_by_user_id(
+            user_id,
+            skip=skip,
+            limit=limit
+        )
 
     def get_conversation_messages(
         self,
@@ -143,6 +152,16 @@ class ConversationService:
                 limit=5,
                 conversation_history=conversation_history
             )
+            if not isinstance(result, dict):
+                raise ValueError("Invalid RAG response format")
+
+            answer = result.get("answer")
+            if not isinstance(answer, str) or not answer.strip():
+                raise ValueError("Invalid RAG answer")
+
+            sources = result.get("sources")
+            if not isinstance(sources, list):
+                raise ValueError("Invalid RAG sources")
 
         except Exception as e:
             self.message_repository.delete(saved_user_message)
@@ -150,12 +169,10 @@ class ConversationService:
                 "Unable to generate an answer right now. Please try again."
             ) from e
 
-
-
         assistant_message = ConversationMessage(
             conversation_id=conversation_id,
             role="assistant",
-            content=result["answer"]
+            content=answer
         )
 
         saved_assistant_message = self.message_repository.create(
@@ -167,7 +184,7 @@ class ConversationService:
         return {
             "user_message": saved_user_message,
             "assistant_message": saved_assistant_message,
-            "sources": result["sources"]
+            "sources": sources,
         }
 
     

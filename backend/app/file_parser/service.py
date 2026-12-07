@@ -2,38 +2,67 @@ import os
 import re
 
 from pypdf import PdfReader
+from pypdf.errors import PdfReadError
 
 
 class FileParser:
+    SUPPORTED_EXTENSIONS = frozenset({".pdf", ".txt"})
 
     def parse(self, file_path: str) -> str:
 
         extension = os.path.splitext(file_path)[1].lower()
 
+        if extension not in self.SUPPORTED_EXTENSIONS:
+            raise ValueError("Unsupported file type")
+
         if extension == ".txt":
 
-            with open(file_path, "r", encoding="utf-8") as file:
-                return self._clean_text(file.read())
+            try:
+                with open(file_path, "r", encoding="utf-8") as file:
+                    text = file.read()
+            except UnicodeDecodeError as exc:
+                raise ValueError(
+                    "Text files must contain valid UTF-8 content."
+                ) from exc
 
-        elif extension == ".pdf":
-
-            reader = PdfReader(file_path)
-
-            pages = []
-
-            for page in reader.pages:
-
-                page_text = page.extract_text() or ""
-
-                pages.append(page_text)
-
-            text = "\n\n".join(pages)
+            if "\x00" in text:
+                raise ValueError("Text file contains invalid binary content.")
 
             return self._clean_text(text)
 
-        else:
+        elif extension == ".pdf":
 
-            raise ValueError("Unsupported file type")
+            with open(file_path, "rb") as file:
+                header = file.read(1024)
+                file.seek(0, os.SEEK_END)
+                file_size = file.tell()
+                file.seek(max(file_size - 1024, 0))
+                trailer = file.read()
+
+            if b"%PDF-" not in header:
+                raise ValueError("File content does not match PDF format.")
+
+            if b"%%EOF" not in trailer:
+                raise ValueError("PDF document is incomplete.")
+
+            try:
+                reader = PdfReader(file_path)
+
+                pages = []
+
+                for page in reader.pages:
+                    page_text = page.extract_text() or ""
+                    pages.append(page_text)
+
+                text = "\n\n".join(pages)
+            except (PdfReadError, EOFError, ValueError) as exc:
+                raise ValueError(
+                    "PDF document is malformed or cannot be read."
+                ) from exc
+
+            return self._clean_text(text)
+
+        raise ValueError("Unsupported file type")
 
     def _clean_text(self, text: str) -> str:
 

@@ -20,6 +20,12 @@ class ResumeAnalysis(Base):
         index=True
     )
 
+    resume_version_id: Mapped[int | None] = mapped_column(
+        ForeignKey("resume_versions.id", ondelete="CASCADE"),
+        nullable=True,
+        index=True
+    )
+
     score: Mapped[int] = mapped_column(
         Integer,
         nullable=False
@@ -53,5 +59,10 @@ class ResumeAnalysis(Base):
 
     resume = relationship(
         "Resume",
+        back_populates="analyses"
+    )
+
+    resume_version = relationship(
+        "ResumeVersion",
         back_populates="analyses"
     )

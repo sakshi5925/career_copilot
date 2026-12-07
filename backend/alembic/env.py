@@ -1,4 +1,4 @@
-from app.db.database import Base
+from app.db.database import Base, DATABASE_URL
 
 from app.auth.model import User
 from app.resume.models import Resume
@@ -11,8 +11,12 @@ from app.resume.chunk_model import ResumeChunk
 from app.conversations.model import Conversation
 from app.conversations.message_model import ConversationMessage
 from app.applications.model import Application
-
-
+from app.saved_jobs.model import SavedJob
+from app.matching.task_model import RecommendationRefreshTask
+from app.applications.event_model import ApplicationEvent
+from app.applications.recruiter_note_model import RecruiterApplicationNote
+from app.applications.assessment_model import Assessment
+from app.applications.interview_model import Interview
 from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config
@@ -24,6 +28,7 @@ from app.db.database import Base
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
+config.set_main_option("sqlalchemy.url", DATABASE_URL.replace("%", "%%"))
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.

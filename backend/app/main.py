@@ -10,6 +10,8 @@ from app.job_analysis.router import router as job_analysis_router
 from app.applications.router import router as application_router
 from app.matching.router import router as matching_router
 from app.conversations.router import router as conversations_router
+from app.saved_jobs.router import router as saved_jobs_router
+
 
 # Base.metadata.create_all(bind=engine)
 
@@ -38,5 +40,5 @@ app.include_router(job_router)
 app.include_router(job_analysis_router)
 app.include_router(conversations_router)
 app.include_router(application_router)
-
 app.include_router(matching_router)
+app.include_router(saved_jobs_router)

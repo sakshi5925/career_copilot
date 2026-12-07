@@ -13,7 +13,13 @@ export default function LoginForm() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
 
-    const { login, loading, error, clearError } = useAuth();
+    const {
+        login,
+        fetchCurrentUser,
+        loading,
+        error,
+        clearError
+    } = useAuth();
     const navigate = useNavigate();
 
     async function handleSubmit(e) {
@@ -21,13 +27,26 @@ export default function LoginForm() {
         clearError();
 
         try {
+            // Authenticate user and store token
             await login({ email, password });
+
+            // Fetch user details from /auth/me
+            const currentUser = await fetchCurrentUser();
+
             showToast.success("Login successful!");
-            navigate("/dashboard");
-        } catch {
-            // The Redux slice stores the API error.
+
+            // Navigate according to the user's role
+            if (currentUser.role === "recruiter") {
+                navigate("/recruiter/dashboard", { replace: true });
+            } else {
+                navigate("/dashboard", { replace: true });
+            }
+
+        } catch (err) {
             showToast.error(
-                typeof error === "string" ? error : "Login failed. Please try again."
+                typeof err === "string"
+                    ? err
+                    : "Login failed. Please try again."
             );
         }
     }

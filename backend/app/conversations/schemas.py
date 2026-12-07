@@ -1,18 +1,25 @@
 
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.resume.schemas import ResumeSourceResponse
 
 
 
 class ConversationCreate(BaseModel):
-    title: str = "New conversation"
+    title: str = Field(default="New conversation", max_length=200)
     resume_version_id: int | None = None
 
 class MessageCreate(BaseModel):
-    content: str
+    content: str = Field(min_length=1, max_length=8000)
+
+    @field_validator("content")
+    @classmethod
+    def reject_blank_content(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Message content cannot be blank")
+        return value
 
 
 class ConversationResponse(BaseModel):

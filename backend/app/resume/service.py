@@ -1,3 +1,5 @@
+import logging
+
 from app.resume.repository import ResumeRepository
 from app.ai.service import AIService
 from app.resume_analysis.repository import ResumeAnalysisRepository
@@ -6,6 +8,9 @@ from app.resume.version_model import ResumeVersion
 from app.resume.version_repository import ResumeVersionRepository
 from app.file_parser.service import FileParser
 from app.resume.chunk_service import ResumeChunkService
+
+
+logger = logging.getLogger(__name__)
 
     
 class ResumeService:
@@ -28,11 +33,19 @@ class ResumeService:
 
         if resume is None:
             raise ValueError("Resume not found")
-        
-        analysis=self.ai_service.analyze_resume(resume.raw_text)
+
+        latest_version = self.version_repository.get_latest_by_resume_id(
+            resume.id
+        )
+
+        if latest_version is None:
+            raise ValueError("Resume version not found")
+
+        analysis = self.ai_service.analyze_resume(latest_version.raw_text)
 
         db_analysis = ResumeAnalysisModel(
             resume_id=resume.id,
+            resume_version_id=latest_version.id,
             score=analysis.score,
             strengths=analysis.strengths,
             weaknesses=analysis.weaknesses,
@@ -55,7 +68,19 @@ class ResumeService:
         if resume is None:
             raise ValueError("Resume not found")
 
-        analysis=self.analysis_repository.get_latest_by_resume_id(resume_id)
+        latest_version = self.version_repository.get_latest_by_resume_id(
+            resume.id
+        )
+
+        if latest_version is None:
+            raise ValueError("Resume version not found")
+
+        analysis = self.analysis_repository.get_latest_by_resume_version_id(
+            latest_version.id
+        )
+
+        if analysis is None:
+            raise ValueError("Resume analysis not found for latest version")
 
         return analysis
 
@@ -77,33 +102,60 @@ class ResumeService:
         filename: str,
         file_path: str
     ):
-        # 1. Check whether this user already uploaded a file
+        # 1. Extract text before deciding whether this is a new or updated resume.
+        text = self.file_parser.parse(file_path)
+
+        if not text or not text.strip():
+            raise ValueError("Could not extract text from the resume.")
+
+        # 2. Check whether this user already uploaded a file with the same name.
         existing_resumes = self.repository.get_all_by_user(user_id)
 
         for existing_resume in existing_resumes:
             if existing_resume.filename.lower() == filename.lower():
-                print("Resume already exists. Skipping upload.")
-
-                # Find the latest version
                 latest_version = max(
                     existing_resume.versions,
                     key=lambda v: v.version_number,
                     default=None
                 )
 
-                existing_resume.resume_version_id = (
-                    latest_version.id if latest_version else None
+                next_version_number = (
+                    latest_version.version_number + 1
+                    if latest_version is not None
+                    else 1
                 )
 
+                existing_resume = self.repository.update(
+                    resume_id=existing_resume.id,
+                    raw_text=text
+                )
+
+                version = ResumeVersion(
+                    resume_id=existing_resume.id,
+                    version_number=next_version_number,
+                    raw_text=text
+                )
+
+                version = self.version_repository.create(version)
+
+                chunks = self.chunk_service.create_chunks_for_version(
+                    resume_version_id=version.id,
+                    user_id=user_id
+                )
+
+                logger.info(
+                    "Resume version uploaded user_id=%s resume_id=%s "
+                    "resume_version_id=%s chunk_count=%s",
+                    user_id,
+                    existing_resume.id,
+                    version.id,
+                    len(chunks)
+                )
+
+                existing_resume.resume_version_id = version.id
                 return existing_resume
 
-        # 2. Extract text from the file
-        text = self.file_parser.parse(file_path)
-
-        if not text or not text.strip():
-            raise ValueError("Could not extract text from the resume.")
-
-        # 3. Save the resume
+        # 3. Save a new resume
         resume = self.repository.create(
             user_id=user_id,
             filename=filename,
@@ -125,7 +177,14 @@ class ResumeService:
             user_id=user_id
         )
 
-        print(f"Resume uploaded successfully. Chunks created: {len(chunks)}")
+        logger.info(
+            "Resume uploaded user_id=%s resume_id=%s "
+            "resume_version_id=%s chunk_count=%s",
+            user_id,
+            resume.id,
+            version.id,
+            len(chunks)
+        )
 
         # 6. Return the uploaded resume
         resume.resume_version_id = version.id

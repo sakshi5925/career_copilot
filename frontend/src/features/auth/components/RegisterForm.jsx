@@ -8,6 +8,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { showToast } from "@/utils/toast";
 import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import {
     Card,
     CardContent,
     CardHeader,
@@ -18,6 +25,7 @@ import {
 export default function RegisterForm() {
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
+    const [role, setRole] = useState("candidate");
     const [password, setPassword] = useState("");
 
     const { register, loading, error, clearError } = useAuth();
@@ -28,7 +36,7 @@ export default function RegisterForm() {
         clearError();
 
         try {
-            await register({ name, email, password });
+            await register({ name, email, password, role });
             showToast.success("registration successful!");
             navigate("/login", {
                 state: { message: "Account created successfully. Please log in." },
@@ -76,6 +84,23 @@ export default function RegisterForm() {
                             autoComplete="email"
                             required
                         />
+                    </div>
+
+                    <div className="space-y-2">
+                        <Label htmlFor="register-role">Role</Label>
+                        <Select value={role} onValueChange={setRole}>
+                            <SelectTrigger id="register-role" className="w-full">
+                                <SelectValue placeholder="Select a role" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="candidate">
+                                    Candidate — Find jobs, apply to opportunities, and manage applications.
+                                </SelectItem>
+                                <SelectItem value="recruiter">
+                                    Recruiter — Post jobs, manage applicants, and conduct recruitment.
+                                </SelectItem>
+                            </SelectContent>
+                        </Select>
                     </div>
 
                     <div className="space-y-2">

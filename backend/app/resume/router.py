@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query
 import tempfile
 import os
 from app.resume.service import ResumeService
+from app.file_parser.service import FileParser
 from app.ai.exceptions import AIServiceError
 from app.resume.dependencies import get_resume_service
 from app.resume_analysis.schemas import ResumeAnalysisResponse
@@ -23,6 +24,9 @@ router = APIRouter(
     tags=["Resumes"]
 )
 
+MAX_UPLOAD_SIZE_BYTES = 10 * 1024 * 1024
+UPLOAD_CHUNK_SIZE_BYTES = 64 * 1024
+
 
 @router.post("/upload",response_model=ResumeUploadResponse)
 def upload_resume(
@@ -30,21 +34,49 @@ def upload_resume(
     current_user: User = Depends(get_current_user),
     service:ResumeService =Depends(get_resume_service)
 ):
+    filename = file.filename or ""
+    extension = os.path.splitext(filename)[1].lower()
+
+    if extension not in FileParser.SUPPORTED_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail="Only PDF and UTF-8 text files are supported."
+        )
+
     temp_path = None
 
     try:
-        # Save uploaded file temporarily
         with tempfile.NamedTemporaryFile(
             delete=False,
-            suffix=os.path.splitext(file.filename)[1]
+            mode="wb",
+            suffix=extension
         ) as temp_file:
+            temp_path = temp_file.name
+            total_size = 0
 
-            temp_file.write(file.file.read())
-            temp_path=temp_file.name
+            while True:
+                chunk = file.file.read(UPLOAD_CHUNK_SIZE_BYTES)
+                if not chunk:
+                    break
+
+                total_size += len(chunk)
+                if total_size > MAX_UPLOAD_SIZE_BYTES:
+                    raise HTTPException(
+                        status_code=413,
+                        detail="Resume file must be 10 MB or smaller."
+                    )
+
+                temp_file.write(chunk)
+
+        if total_size == 0:
+            raise HTTPException(
+                status_code=400,
+                detail="Uploaded file is empty."
+            )
 
         result= service.upload_resume(
             user_id=current_user.id,
-            filename=file.filename,
+            filename=filename,
             file_path=temp_path
         )
 
@@ -178,8 +210,8 @@ def create_resume_chunks(
 )
 def search_resume_chunks(
     resume_version_id: int,
-    query: str,
-    limit: int = 5,
+    query: str = Query(..., max_length=2000),
+    limit: int = Query(default=5, ge=1, le=20),
     current_user: User = Depends(get_current_user),
     service: ResumeChunkService = Depends(get_resume_chunk_service)
 ):
@@ -203,8 +235,8 @@ def search_resume_chunks(
 )
 def ask_resume_question(
     resume_version_id: int,
-    query: str,
-    limit: int = 5,
+    query: str = Query(..., max_length=2000),
+    limit: int = Query(default=5, ge=1, le=20),
     current_user: User = Depends(get_current_user),
     service: ResumeChunkService = Depends(get_resume_chunk_service)
 ):

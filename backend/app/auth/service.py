@@ -1,3 +1,4 @@
+from app.auth.model import UserRole
 from app.auth.repository import AuthRepository
 from app.auth.security import hash_password, verify_password, create_access_token
 
@@ -5,7 +6,7 @@ class AuthService:
     def __init__(self,repository:AuthRepository):
         self.repository=repository
 
-    def register(self,name:str,email:str,password:str):
+    def register(self, name: str, email: str, password: str, role: UserRole = UserRole.CANDIDATE):
 
         existing_user= self.repository.get_by_email(email)
 
@@ -17,7 +18,8 @@ class AuthService:
         user=self.repository.create(
             name=name,
             email=email,
-            password_hash=password_hash
+            password_hash=password_hash,
+            role=role
         )
 
         return user

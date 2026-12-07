@@ -16,17 +16,16 @@ export default function ResumeUpload() {
 
         if (!file) return;
 
-        const isPdf = file.type === "application/pdf";
-        const isDocx = file.name.toLowerCase().endsWith(".docx");
+        const isPdf = file.name.toLowerCase().endsWith(".pdf");
 
-        if (!isPdf && !isDocx) {
-            showToast.error("Please select a PDF or DOCX file.");
+        if (!isPdf) {
+            showToast.error("Please select a PDF file.");
             event.target.value = "";
             return;
         }
 
-        if (file.size > 5 * 1024 * 1024) {
-            showToast.error("File size must be 5 MB or less.");
+        if (file.size > 10 * 1024 * 1024) {
+            showToast.error("File size must be 10 MB or less.");
             event.target.value = "";
             return;
         }
@@ -74,14 +73,14 @@ export default function ResumeUpload() {
                 <div className="mb-5">
                     <h2 className="text-xl font-semibold">Upload your resume</h2>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        Upload a PDF or DOCX file to get started with AI-powered resume analysis.
+                        Upload a PDF file to get started with AI-powered resume analysis.
                     </p>
                 </div>
 
                 <input
                     ref={fileInputRef}
                     type="file"
-                    accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    accept=".pdf,application/pdf"
                     onChange={handleFileChange}
                     className="hidden"
                 />
@@ -98,7 +97,7 @@ export default function ResumeUpload() {
                     </span>
 
                     <span className="mt-1 text-sm text-muted-foreground">
-                        PDF or DOCX · Maximum 5 MB
+                        PDF · Maximum 10 MB
                     </span>
                 </button>
 

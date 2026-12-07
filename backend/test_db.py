@@ -4,6 +4,8 @@ try:
     with engine.connect() as connection:
         print("Database connection successful! ✅")
 
-except Exception as e:
-    print("Database connection failed! ❌")
-    print(e)
+except Exception as error:
+    print(
+        "Database connection failed "
+        f"(error_type={type(error).__name__})."
+    )

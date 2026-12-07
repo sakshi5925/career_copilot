@@ -84,10 +84,16 @@ export default function ResumeChat({ resumeVersionId }) {
           {messages.length === 0 && (
             <div className="flex min-h-[150px] flex-col items-center justify-center text-center">
               <Bot className="mb-3 h-8 w-8 text-muted-foreground" />
-              <p className="font-medium">Ask your resume anything</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                For example: What are my strongest technical skills?
+              <p className="font-medium">
+                {resumeVersionId
+                  ? "Ask your resume anything"
+                  : "Upload a resume to start chatting with your AI career assistant."}
               </p>
+              {resumeVersionId && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  For example: What are my strongest technical skills?
+                </p>
+              )}
             </div>
           )}
 
@@ -150,10 +156,14 @@ export default function ResumeChat({ resumeVersionId }) {
           <Textarea
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
-            placeholder="Ask a question about your resume..."
+            placeholder={
+              resumeVersionId
+                ? "Ask a question about your resume..."
+                : "Upload a resume first to start chatting..."
+            }
             rows={2}
             className="min-h-[48px] resize-none"
-            disabled={loading}
+            disabled={loading || !resumeVersionId}
           />
 
           <Button

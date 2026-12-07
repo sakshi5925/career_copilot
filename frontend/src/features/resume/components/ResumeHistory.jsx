@@ -90,6 +90,11 @@ export default function ResumeHistory({
                     <p className="font-medium">
                       Resume #{item.resume_id}
                     </p>
+                    <p className="text-xs text-muted-foreground">
+                      {item.resume_version_id != null
+                      ? `Version #${item.resume_version_id}`
+                      : "Version information unavailable"}
+                    </p>
                     <p className="text-sm text-muted-foreground">
                       {item.created_at
                         ? new Date(item.created_at).toLocaleString()

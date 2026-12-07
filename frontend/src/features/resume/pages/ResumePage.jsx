@@ -1,9 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
     FileText,
     History,
-    MessageSquare,
-    Sparkles,
     FolderOpen,
     ChevronDown,
 } from "lucide-react";
@@ -15,14 +13,57 @@ import ResumeHistory from "../components/ResumeHistory";
 import SavedResumesDialog from "../components/SavedResumesDialog";
 import ResumeChat from "../components/ResumeChat";
 import { useResume } from "../resumeHooks";
+import { useDispatch } from "react-redux";
+import {
+    clearResumeState,
+    deleteResume,
+    setCurrentResume,
+} from "../resumeSlice";
 
 export default function ResumePage() {
-    const { currentResume, getUserResumes } = useResume();
-    const [selectedResume, setSelectedResume] = useState(null);
+    const { currentResume, analysis, getUserResumes } = useResume();
     const [resumes, setResumes] = useState([]);
     const [resumesLoading, setResumesLoading] = useState(true);
     const [savedResumesOpen, setSavedResumesOpen] = useState(false);
+    const [analysisSelection, setAnalysisSelection] = useState(null);
+    const dispatch = useDispatch();
 
+    const resumesForSelection = useMemo(() => {
+        if (!currentResume) return resumes;
+        const exists = resumes.some((r) => r.id === currentResume.id);
+        if (!exists) return resumes;
+
+        return [
+            currentResume,
+            ...resumes.filter((resume) => resume.id !== currentResume.id),
+        ];
+    }, [currentResume, resumes]);
+
+    const selectedAnalysis =
+        analysisSelection?.activeResumeId === (currentResume?.id ?? null) &&
+        analysisSelection?.activeResumeVersionId ===
+            (currentResume?.resume_version_id ?? null)
+            ? analysisSelection.analysis
+            : null;
+
+    const handleDeleteResume = async (resumeId) => {
+        await dispatch(deleteResume(resumeId)).unwrap();
+
+
+        setResumes((previous) =>
+            previous.filter((resume) => resume.id !== resumeId)
+        );
+
+
+        if (currentResume?.id === resumeId) {
+            const remainingResumes = resumesForSelection.filter(
+                (resume) => resume.id !== resumeId
+            );
+
+            setAnalysisSelection(null);
+            dispatch(setCurrentResume(remainingResumes[0] ?? null));
+        }
+    };
 
     useEffect(() => {
         async function loadResumes() {
@@ -32,19 +73,16 @@ export default function ResumePage() {
 
                 setResumes(savedResumes);
 
-
-
-
-                setSelectedResume((previous) => {
-                    if (previous) {
-                        return savedResumes.find(
-                            (resume) => resume.id === previous.id
-                        ) ?? savedResumes[0] ?? null;
+                if (savedResumes.length === 0) {
+                    dispatch(clearResumeState());
+                } else {
+                    const stillOwned = savedResumes.some(
+                        (r) => r.id === currentResume?.id
+                    );
+                    if (!stillOwned) {
+                        dispatch(setCurrentResume(savedResumes[0]));
                     }
-
-
-                    return savedResumes[0] ?? null;
-                });
+                }
             } catch (error) {
                 console.error("Failed to load resumes:", error);
             } finally {
@@ -53,10 +91,7 @@ export default function ResumePage() {
         }
 
         loadResumes();
-    }, [getUserResumes]);
-    
-
-    const [selectedAnalysis, setSelectedAnalysis] = useState(null);
+    }, [dispatch, getUserResumes]);
 
     return (
         <div className="mx-auto w-full max-w-[1600px] space-y-8 px-1 pb-10">
@@ -93,19 +128,19 @@ export default function ResumePage() {
                             <FolderOpen className="h-4 w-4" />
                             My Saved Resumes
                             <span className="rounded-full bg-muted px-2 py-0.5 text-xs">
-                                {resumes.length}
+                                {resumesForSelection.length}
                             </span>
                         </span>
                         <ChevronDown className="h-4 w-4" />
                     </Button>
 
-                    {selectedResume && (
+                    {currentResume && (
                         <div className="rounded-xl bg-muted/40 p-3">
                             <p className="text-xs text-muted-foreground">
                                 Resume selected for chat
                             </p>
                             <p className="mt-1 break-words text-sm font-medium">
-                                {selectedResume.filename}
+                                {currentResume.filename}
                             </p>
                         </div>
                     )}
@@ -115,14 +150,16 @@ export default function ResumePage() {
                 {/* Center: Analysis and chat */}
                 <main className="min-w-0 space-y-8 lg:col-span-6">
                     <ResumeAnalysis
+                        selectedResume={currentResume}
                         selectedAnalysis={selectedAnalysis}
+                        onAnalysisStart={() => setAnalysisSelection(null)}
                     />
 
                     <section className="space-y-4">
 
                         <ResumeChat
-                            key={selectedResume?.id}
-                            resumeVersionId={selectedResume?.resume_version_id}
+                            key={`${currentResume?.id ?? ""}:${currentResume?.resume_version_id ?? ""}`}
+                            resumeVersionId={currentResume?.resume_version_id}
                         />
                     </section>
                 </main>
@@ -139,21 +176,30 @@ export default function ResumePage() {
                     </p>
 
                     <ResumeHistory
-                        onSelect={(item) => setSelectedAnalysis(item)}
+                        onSelect={(item) =>
+                            setAnalysisSelection({
+                                analysis: item,
+                                activeResumeId: currentResume?.id ?? null,
+                                activeResumeVersionId:
+                                    currentResume?.resume_version_id ?? null,
+                            })
+                        }
                         selectedAnalysisId={selectedAnalysis?.id}
+                        refreshKey={analysis?.id}
                     />
                 </aside>
             </div>
             <SavedResumesDialog
                 open={savedResumesOpen}
                 onOpenChange={setSavedResumesOpen}
-                resumes={resumes}
+                resumes={resumesForSelection}
                 loading={resumesLoading}
-                selectedResumeId={selectedResume?.id}
+                selectedResumeId={currentResume?.id}
                 onSelect={(resume) => {
-                    setSelectedResume(resume);
-                    setSelectedAnalysis(null);
+                    dispatch(setCurrentResume(resume));
+                    setAnalysisSelection(null);
                 }}
+                onDelete={handleDeleteResume}
             />
         </div>
     );
